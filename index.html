@@ -225,7 +225,7 @@
     }
 
     .customer-line {
-      font-size: 20px;
+      font-size: 24px;
       border-bottom: 1px solid #333;
       padding-bottom: 6px;
       margin-bottom: 25px;
@@ -341,6 +341,7 @@
 }
 
 .estimate-main-title {
+  margin-top: 36px;
   font-size: 30px;
   letter-spacing: 3px;
   font-weight: 700;
@@ -366,7 +367,7 @@
 }
 
 .company-logo-img {
-  width: 190px;
+  width: 140px;
   height: auto;
   display: block;
   -webkit-print-color-adjust: exact;
@@ -376,7 +377,7 @@
 .company-logo-wrap {
   text-align: center;
   margin-top: 30px;
-  padding-left: 28px;
+  padding-left: 64px;
 }
 
 .company-stamp-img {
@@ -401,11 +402,15 @@
 }
 
 .customer-line {
-  font-size: 19px;
+  font-size: 23px;
   border-bottom: 1px solid #222;
   padding: 0 5px 6px;
   margin-bottom: 10px;
   min-height: 30px;
+}
+
+.customer-line .honorific-text {
+  font-size: 0.83em;
 }
 
 .estimate-condition {
@@ -1043,7 +1048,7 @@ body:has(#invoiceArea[style*="block"]) #estimateArea {
 <header>
   <h1>
     Garden Create
-    <span style="font-size:10px; color:#aaa; font-weight:normal;">ver 2026.12.02-1</span>
+    <span style="font-size:10px; color:#aaa; font-weight:normal;">ver 2026.12.03-4</span>
     <button id="logoutBtn" class="logout" style="display:none;">ログアウト</button>
   </h1>
 </header>
@@ -1069,7 +1074,7 @@ body:has(#invoiceArea[style*="block"]) #estimateArea {
 
       <div id="loginMessage" class="message"></div>
 
-      <div style="text-align:center; color:#999; font-size:11px; margin-top:14px;">ver 2026.12.02-1</div>
+      <div style="text-align:center; color:#999; font-size:11px; margin-top:14px;">ver 2026.12.03-4</div>
     </div>
   </section>
 
@@ -3641,8 +3646,8 @@ const limitText =
 
 document.getElementById("estimateLimit").textContent =
   limitText;
-  document.getElementById("estimateCustomer").textContent =
-  job.customerName + " " + (job.honorific || "様");
+  document.getElementById("estimateCustomer").innerHTML =
+  escapeHtml(job.customerName || "") + " <span class=\"honorific-text\">" + escapeHtml(job.honorific || "様") + "</span>";
 
   document.getElementById("estimateStaff").textContent =
     job.staff || "後で入力";
@@ -3741,7 +3746,7 @@ document.getElementById("bottomNav").style.display = "none";
 function showInvoice(job) {
   appArea.style.display = "none";
 
-document.getElementById("invoiceCustomer").textContent = (job.customerName || "") + " " + (job.honorific || "様");
+document.getElementById("invoiceCustomer").innerHTML = escapeHtml(job.customerName || "") + " <span class=\"honorific-text\">" + escapeHtml(job.honorific || "様") + "</span>";
 
 document.getElementById("invoiceStaff").textContent = job.staff || "後で入力";
 
