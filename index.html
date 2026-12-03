@@ -137,6 +137,9 @@
     }
 
     .job {
+      -webkit-touch-callout: none;
+      user-select: none;
+      -webkit-user-select: none;
       padding: 15px 0;
       border-bottom: 1px solid #eee;
     }
@@ -1048,7 +1051,7 @@ body:has(#invoiceArea[style*="block"]) #estimateArea {
 <header>
   <h1>
     Garden Create
-    <span style="font-size:10px; color:#aaa; font-weight:normal;">ver 2026.12.03-4</span>
+    <span style="font-size:10px; color:#aaa; font-weight:normal;">ver 2026.12.03-5</span>
     <button id="logoutBtn" class="logout" style="display:none;">ログアウト</button>
   </h1>
 </header>
@@ -1074,7 +1077,7 @@ body:has(#invoiceArea[style*="block"]) #estimateArea {
 
       <div id="loginMessage" class="message"></div>
 
-      <div style="text-align:center; color:#999; font-size:11px; margin-top:14px;">ver 2026.12.03-4</div>
+      <div style="text-align:center; color:#999; font-size:11px; margin-top:14px;">ver 2026.12.03-5</div>
     </div>
   </section>
 
@@ -3080,6 +3083,56 @@ if (allList) {
         ${yen(job.total)}
       </div>
     `;
+
+    let pressTimer = null;
+    let longPressed = false;
+    let pressX = 0;
+    let pressY = 0;
+    const cancelPress = () => {
+      if (pressTimer) {
+        clearTimeout(pressTimer);
+        pressTimer = null;
+      }
+    };
+    item.addEventListener("pointerdown", (e) => {
+      longPressed = false;
+      pressX = e.clientX || 0;
+      pressY = e.clientY || 0;
+      cancelPress();
+      pressTimer = setTimeout(async () => {
+        pressTimer = null;
+        longPressed = true;
+        const ok =
+          confirm(
+            `${job.customerName}様の予定・見積を削除しますか？`
+          );
+        if (!ok) return;
+        try {
+          await deleteDoc(
+            doc(db, "jobs", job.id)
+          );
+        } catch (error) {
+          console.error(error);
+          alert("削除できませんでした。");
+        }
+      }, 600);
+    });
+    item.addEventListener("pointermove", (e) => {
+      if (!pressTimer) return;
+      const dx = (e.clientX || 0) - pressX;
+      const dy = (e.clientY || 0) - pressY;
+      if (Math.abs(dx) > 10 || Math.abs(dy) > 10) cancelPress();
+    });
+    item.addEventListener("pointerup", cancelPress);
+    item.addEventListener("pointercancel", cancelPress);
+    item.addEventListener("contextmenu", (e) => e.preventDefault());
+    item.addEventListener("click", (e) => {
+      if (longPressed) {
+        e.stopImmediatePropagation();
+        e.preventDefault();
+        longPressed = false;
+      }
+    }, true);
 
     item.addEventListener("click", () => {
   editingJobId = job.id;
