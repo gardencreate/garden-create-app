@@ -416,6 +416,11 @@
   font-size: 0.83em;
 }
 
+.customer-contact {
+  font-size: 13px;
+  margin-top: 2px;
+}
+
 .estimate-condition {
   border-bottom: 1px solid #222;
   padding: 3px 2px;
@@ -1051,7 +1056,7 @@ body:has(#invoiceArea[style*="block"]) #estimateArea {
 <header>
   <h1>
     Garden Create
-    <span style="font-size:10px; color:#aaa; font-weight:normal;">ver 2026.12.07-2</span>
+    <span style="font-size:10px; color:#aaa; font-weight:normal;">ver 2026.12.07-3</span>
     <button id="logoutBtn" class="logout" style="display:none;">ログアウト</button>
   </h1>
 </header>
@@ -1077,7 +1082,7 @@ body:has(#invoiceArea[style*="block"]) #estimateArea {
 
       <div id="loginMessage" class="message"></div>
 
-      <div style="text-align:center; color:#999; font-size:11px; margin-top:14px;">ver 2026.12.07-2</div>
+      <div style="text-align:center; color:#999; font-size:11px; margin-top:14px;">ver 2026.12.07-3</div>
     </div>
   </section>
 
@@ -1095,6 +1100,10 @@ body:has(#invoiceArea[style*="block"]) #estimateArea {
         <option value="様">様</option>
         <option value="御社">御社</option>
       </select>
+      <div id="contactNameRow" style="display:none;">
+        <label>担当者名（御社の場合）</label>
+        <input id="contactName" type="text" placeholder="例：山田">
+      </div>
 <label>件名</label>
 <input
   id="subject"
@@ -1717,6 +1726,16 @@ const firebaseConfig = {
 
   }
 
+function updateContactNameRow() {
+  const row = document.getElementById("contactNameRow");
+  if (row) {
+    row.style.display =
+      document.getElementById("honorific").value === "御社" ? "block" : "none";
+  }
+}
+
+document.getElementById("honorific").addEventListener("change", updateContactNameRow);
+
 function resetForm() {
 
   document.getElementById("customerName").value = "";
@@ -1726,6 +1745,8 @@ function resetForm() {
   document.getElementById("folder").value = "";
   document.getElementById("staff").value = "";
   document.getElementById("honorific").value = "様";
+  document.getElementById("contactName").value = "";
+  updateContactNameRow();
   document.getElementById("note").value = "";
 document.getElementById("estimateDate").value = "";
 document.getElementById("estimateSubmitDate").value = "";
@@ -2081,6 +2102,8 @@ const staff =
   document.getElementById("staff").value;
 const honorific =
   document.getElementById("honorific").value;
+const contactName =
+  document.getElementById("contactName").value.trim();
     
 const estimateDate =
   document.getElementById("estimateDate").value;
@@ -2146,6 +2169,7 @@ subject,
 folder,
 staff,
 honorific,
+contactName,
       address:
         document.getElementById("address").value.trim(),
 
@@ -2666,6 +2690,8 @@ bottomEditBtn.addEventListener("click", (e) => {
   document.getElementById("folder").value = normalizeFolder(job.folder);
   document.getElementById("staff").value = job.staff || "";
   document.getElementById("honorific").value = job.honorific || "様";
+  document.getElementById("contactName").value = job.contactName || "";
+  updateContactNameRow();
   document.getElementById("note").value = job.note || "";
 
   document.getElementById("estimateDate").value = job.estimateDate || "";
@@ -3142,6 +3168,8 @@ if (allList) {
   document.getElementById("folder").value = normalizeFolder(job.folder);
   document.getElementById("staff").value = job.staff || "";
   document.getElementById("honorific").value = job.honorific || "様";
+  document.getElementById("contactName").value = job.contactName || "";
+  updateContactNameRow();
   document.getElementById("note").value = job.note || "";
 
   document.getElementById("estimateDate").value = job.estimateDate || "";
@@ -3414,18 +3442,6 @@ const localDate =
 updateDoc(doc(db, "jobs", job.id), {
   [stepEl.dataset.field]: localDate
 });
-
-    if (stepEl.dataset.field === "estimateSubmitDate") {
-      const closeOk = confirm(
-        `${job.customerName}さんの案件は、見積もりで終了にしますか？\n「OK」を押すと、やることリストから消えます。`
-      );
-
-      if (closeOk) {
-        updateDoc(doc(db, "jobs", job.id), {
-          estimateClosed: true
-        });
-      }
-    }
   });
 });
       div.querySelectorAll(".todo-step-done").forEach(stepEl => {
@@ -3445,6 +3461,55 @@ updateDoc(doc(db, "jobs", job.id), {
 });
   });
 });
+let todoPressTimer = null;
+    let todoLongPressed = false;
+    let todoPressX = 0;
+    let todoPressY = 0;
+    const cancelTodoPress = () => {
+      if (todoPressTimer) {
+        clearTimeout(todoPressTimer);
+        todoPressTimer = null;
+      }
+    };
+    div.addEventListener("pointerdown", (e) => {
+      todoLongPressed = false;
+      todoPressX = e.clientX || 0;
+      todoPressY = e.clientY || 0;
+      cancelTodoPress();
+      todoPressTimer = setTimeout(async () => {
+        todoPressTimer = null;
+        todoLongPressed = true;
+        const ok = confirm(
+          `${job.customerName}さんの案件を、やることリストから消しますか？`
+        );
+        if (!ok) return;
+        try {
+          await updateDoc(doc(db, "jobs", job.id), {
+            estimateClosed: true
+          });
+        } catch (error) {
+          console.error(error);
+          alert("消せませんでした。");
+        }
+      }, 600);
+    });
+    div.addEventListener("pointermove", (e) => {
+      if (!todoPressTimer) return;
+      const dx = (e.clientX || 0) - todoPressX;
+      const dy = (e.clientY || 0) - todoPressY;
+      if (Math.abs(dx) > 10 || Math.abs(dy) > 10) cancelTodoPress();
+    });
+    div.addEventListener("pointerup", cancelTodoPress);
+    div.addEventListener("pointercancel", cancelTodoPress);
+    div.addEventListener("contextmenu", (e) => e.preventDefault());
+    div.addEventListener("click", (e) => {
+      if (todoLongPressed) {
+        e.stopImmediatePropagation();
+        e.preventDefault();
+        todoLongPressed = false;
+      }
+    }, true);
+
 const openEdit = () => {
     editingJobId = job.id;
 
@@ -3466,6 +3531,8 @@ document.getElementById("subject").value =
 
     document.getElementById("honorific").value =
       job.honorific || "様";
+    document.getElementById("contactName").value = job.contactName || "";
+    updateContactNameRow();
 
     document.getElementById("note").value =
   job.note || "";
@@ -3708,7 +3775,8 @@ const limitText =
 document.getElementById("estimateLimit").textContent =
   limitText;
   document.getElementById("estimateCustomer").innerHTML =
-  escapeHtml(job.customerName || "") + " <span class=\"honorific-text\">" + escapeHtml(job.honorific || "様") + "</span>";
+  escapeHtml(job.customerName || "") + " <span class=\"honorific-text\">" + escapeHtml(job.honorific || "様") + "</span>" +
+  ((job.honorific === "御社" && job.contactName) ? "<div class=\"customer-contact\">担当 " + escapeHtml(job.contactName) + "様</div>" : "");
 
   document.getElementById("estimateStaff").textContent =
     job.staff || "後で入力";
@@ -3807,7 +3875,7 @@ document.getElementById("bottomNav").style.display = "none";
 function showInvoice(job) {
   appArea.style.display = "none";
 
-document.getElementById("invoiceCustomer").innerHTML = escapeHtml(job.customerName || "") + " <span class=\"honorific-text\">" + escapeHtml(job.honorific || "様") + "</span>";
+document.getElementById("invoiceCustomer").innerHTML = escapeHtml(job.customerName || "") + " <span class=\"honorific-text\">" + escapeHtml(job.honorific || "様") + "</span>" + ((job.honorific === "御社" && job.contactName) ? "<div class=\"customer-contact\">担当 " + escapeHtml(job.contactName) + "様</div>" : "");
 
 document.getElementById("invoiceStaff").textContent = job.staff || "後で入力";
 
