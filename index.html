@@ -1051,7 +1051,7 @@ body:has(#invoiceArea[style*="block"]) #estimateArea {
 <header>
   <h1>
     Garden Create
-    <span style="font-size:10px; color:#aaa; font-weight:normal;">ver 2026.12.07-1</span>
+    <span style="font-size:10px; color:#aaa; font-weight:normal;">ver 2026.12.07-2</span>
     <button id="logoutBtn" class="logout" style="display:none;">ログアウト</button>
   </h1>
 </header>
@@ -1077,7 +1077,7 @@ body:has(#invoiceArea[style*="block"]) #estimateArea {
 
       <div id="loginMessage" class="message"></div>
 
-      <div style="text-align:center; color:#999; font-size:11px; margin-top:14px;">ver 2026.12.07-1</div>
+      <div style="text-align:center; color:#999; font-size:11px; margin-top:14px;">ver 2026.12.07-2</div>
     </div>
   </section>
 
@@ -2936,7 +2936,8 @@ function showCalendarDayDetails(dateString) {
         });
 // 請求書提出が済んだ案件は、他の項目が未完了でもやることから外す
 const todoJobs = jobs.filter(job =>
-  !job.invoiceSubmitDate
+  !job.invoiceSubmitDate &&
+  !(job.estimateClosed && !job.workDoneDate && !job.invoiceCreateDate)
 );
 
 const todoCount = todoJobs.length;
@@ -3258,7 +3259,8 @@ document.getElementById("viewInvoiceBtn").onclick = () => showInvoice(job);
 }
 
 jobs = jobs.filter(job =>
-  !job.invoiceSubmitDate
+  !job.invoiceSubmitDate &&
+  !(job.estimateClosed && !job.workDoneDate && !job.invoiceCreateDate)
 );
     if (activeTodoFilter === "estimate") {
   jobs = jobs.filter(job =>
@@ -3412,6 +3414,18 @@ const localDate =
 updateDoc(doc(db, "jobs", job.id), {
   [stepEl.dataset.field]: localDate
 });
+
+    if (stepEl.dataset.field === "estimateSubmitDate") {
+      const closeOk = confirm(
+        `${job.customerName}さんの案件は、見積もりで終了にしますか？\n「OK」を押すと、やることリストから消えます。`
+      );
+
+      if (closeOk) {
+        updateDoc(doc(db, "jobs", job.id), {
+          estimateClosed: true
+        });
+      }
+    }
   });
 });
       div.querySelectorAll(".todo-step-done").forEach(stepEl => {
@@ -3426,7 +3440,8 @@ updateDoc(doc(db, "jobs", job.id), {
 
     if (!ok) return;
     updateDoc(doc(db, "jobs", job.id), {
-  [stepEl.dataset.field]: ""
+  [stepEl.dataset.field]: "",
+  ...(stepEl.dataset.field === "estimateSubmitDate" ? { estimateClosed: false } : {})
 });
   });
 });
