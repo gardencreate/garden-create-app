@@ -1051,7 +1051,7 @@ body:has(#invoiceArea[style*="block"]) #estimateArea {
 <header>
   <h1>
     Garden Create
-    <span style="font-size:10px; color:#aaa; font-weight:normal;">ver 2026.12.03-5</span>
+    <span style="font-size:10px; color:#aaa; font-weight:normal;">ver 2026.12.07-1</span>
     <button id="logoutBtn" class="logout" style="display:none;">ログアウト</button>
   </h1>
 </header>
@@ -1077,7 +1077,7 @@ body:has(#invoiceArea[style*="block"]) #estimateArea {
 
       <div id="loginMessage" class="message"></div>
 
-      <div style="text-align:center; color:#999; font-size:11px; margin-top:14px;">ver 2026.12.03-5</div>
+      <div style="text-align:center; color:#999; font-size:11px; margin-top:14px;">ver 2026.12.07-1</div>
     </div>
   </section>
 
@@ -2934,11 +2934,8 @@ function showCalendarDayDetails(dateString) {
           });
 
         });
+// 請求書提出が済んだ案件は、他の項目が未完了でもやることから外す
 const todoJobs = jobs.filter(job =>
-  !job.estimateDate ||
-  !job.estimateSubmitDate ||
-  !job.workDoneDate ||
-  !job.invoiceCreateDate ||
   !job.invoiceSubmitDate
 );
 
@@ -3261,10 +3258,6 @@ document.getElementById("viewInvoiceBtn").onclick = () => showInvoice(job);
 }
 
 jobs = jobs.filter(job =>
-  !job.estimateDate ||
-  !job.estimateSubmitDate ||
-  !job.workDoneDate ||
-  !job.invoiceCreateDate ||
   !job.invoiceSubmitDate
 );
     if (activeTodoFilter === "estimate") {
