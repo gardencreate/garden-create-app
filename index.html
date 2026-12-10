@@ -247,11 +247,11 @@
       text-align: left;
     }
 .estimate-table tbody tr {
-  height: 19px;
+  height: 25px;
 }
 
 .estimate-table tbody td {
-  padding: 2px 6px;
+  padding: 4px 6px;
   vertical-align: middle;
 }
     .estimate-table th {
@@ -1056,7 +1056,7 @@ body:has(#invoiceArea[style*="block"]) #estimateArea {
 <header>
   <h1>
     Garden Create
-    <span style="font-size:10px; color:#aaa; font-weight:normal;">ver 2026.12.07-3</span>
+    <span style="font-size:10px; color:#aaa; font-weight:normal;">ver 2026.12.10-2</span>
     <button id="logoutBtn" class="logout" style="display:none;">ログアウト</button>
   </h1>
 </header>
@@ -1082,7 +1082,7 @@ body:has(#invoiceArea[style*="block"]) #estimateArea {
 
       <div id="loginMessage" class="message"></div>
 
-      <div style="text-align:center; color:#999; font-size:11px; margin-top:14px;">ver 2026.12.07-3</div>
+      <div style="text-align:center; color:#999; font-size:11px; margin-top:14px;">ver 2026.12.10-2</div>
     </div>
   </section>
 
@@ -2753,6 +2753,7 @@ items.forEach((item, index) => {
           <option value="L" ${item.unit === "L" ? "selected" : ""}>L</option>
           <option value="人" ${item.unit === "人" ? "selected" : ""}>人</option>
           <option value="台" ${item.unit === "台" ? "selected" : ""}>台</option>
+          <option value="本" ${item.unit === "本" ? "selected" : ""}>本</option>
         </select>
       </div>
 
@@ -3233,6 +3234,7 @@ items.forEach((item, index) => {
           <option value="L" ${item.unit === "L" ? "selected" : ""}>L</option>
           <option value="人" ${item.unit === "人" ? "selected" : ""}>人</option>
           <option value="台" ${item.unit === "台" ? "selected" : ""}>台</option>
+          <option value="本" ${item.unit === "本" ? "selected" : ""}>本</option>
         </select>
       </div>
 
@@ -3605,6 +3607,7 @@ document.getElementById("invoiceSubmitDate").value =
     <option value="L" ${item.unit === "L" ? "selected" : ""}>L</option>
     <option value="人" ${item.unit === "人" ? "selected" : ""}>人</option>
     <option value="台" ${item.unit === "台" ? "selected" : ""}>台（ごみ）</option>
+    <option value="本" ${item.unit === "本" ? "selected" : ""}>本</option>
   </select>
 </div>
 
