@@ -1056,7 +1056,7 @@ body:has(#invoiceArea[style*="block"]) #estimateArea {
 <header>
   <h1>
     Garden Create
-    <span style="font-size:10px; color:#aaa; font-weight:normal;">ver 2026.12.10-4</span>
+    <span style="font-size:10px; color:#aaa; font-weight:normal;">ver 2026.12.15-1</span>
     <button id="logoutBtn" class="logout" style="display:none;">ログアウト</button>
   </h1>
 </header>
@@ -1082,7 +1082,7 @@ body:has(#invoiceArea[style*="block"]) #estimateArea {
 
       <div id="loginMessage" class="message"></div>
 
-      <div style="text-align:center; color:#999; font-size:11px; margin-top:14px;">ver 2026.12.10-4</div>
+      <div style="text-align:center; color:#999; font-size:11px; margin-top:14px;">ver 2026.12.15-1</div>
     </div>
   </section>
 
@@ -1181,8 +1181,11 @@ body:has(#invoiceArea[style*="block"]) #estimateArea {
   <label>見積提出日</label>
   <input id="estimateSubmitDate" type="date">
 
-  <label>施工日</label>
+  <label>施工開始日</label>
   <input id="workDoneDate" type="date">
+
+  <label>施工終了日</label>
+  <input id="workEndDate" type="date">
 
 <label>請求書作成日</label>
 <input id="invoiceDate" type="date">
@@ -1718,6 +1721,15 @@ const firebaseConfig = {
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
   }
 
+  // 施工期間（開始〜終了）に入っている日かどうか。終了日が無ければ1日だけ
+  function isWorkDay(job, dateString) {
+    const start = job.workDoneDate || job.workEndDate || "";
+    if (!start) return false;
+    let end = job.workEndDate || job.workDoneDate || "";
+    if (end < start) end = start;
+    return dateString >= start && dateString <= end;
+  }
+
   function yen(number) {
 
     return "¥" +
@@ -1751,6 +1763,7 @@ function resetForm() {
 document.getElementById("estimateDate").value = "";
 document.getElementById("estimateSubmitDate").value = "";
 document.getElementById("workDoneDate").value = "";
+document.getElementById("workEndDate").value = "";
 document.getElementById("invoiceDate").value = "";
 document.getElementById("invoiceSubmitDate").value = "";
   const workItems =
@@ -2030,7 +2043,7 @@ document.getElementById("workItems")
 
 
   // 起動時に公開側の版を確認し、新しければ自動で読み直す（ホーム画面アプリのキャッシュ対策）
-  const APP_VERSION = "2026.12.10-4";
+  const APP_VERSION = "2026.12.15-1";
   (async () => {
     try {
       const res = await fetch(location.href, { cache: "no-store" });
@@ -2126,8 +2139,18 @@ const estimateDate =
 const estimateSubmitDate =
   document.getElementById("estimateSubmitDate").value;
 
-const workDoneDate =
+let workDoneDate =
   document.getElementById("workDoneDate").value;
+
+let workEndDate =
+  document.getElementById("workEndDate").value;
+
+if (!workDoneDate && workEndDate) workDoneDate = workEndDate;
+if (workDoneDate && workEndDate && workEndDate < workDoneDate) {
+  const tmpDate = workDoneDate;
+  workDoneDate = workEndDate;
+  workEndDate = tmpDate;
+}
 
 const invoiceCreateDate =
   document.getElementById("invoiceDate").value;
@@ -2195,6 +2218,7 @@ contactName,
 estimateDate,
 estimateSubmitDate,
 workDoneDate,
+workEndDate,
 invoiceCreateDate,
 invoiceSubmitDate,
       subtotal: money.subtotal,
@@ -2489,7 +2513,7 @@ const holidayName = holidays[dateString];
   job.workDate === dateString ||
   job.estimateDate === dateString ||
   job.estimateSubmitDate === dateString ||
-  job.workDoneDate === dateString ||
+  isWorkDay(job, dateString) ||
 job.invoiceSubmitDate === dateString ||
 job.invoiceCreateDate === dateString
 );
@@ -2497,7 +2521,7 @@ job.invoiceCreateDate === dateString
 const dotColors = [];
 if (holidayName) dotColors.push("#f5a623");
 if (jobsForDay.some(j => j.estimateDate === dateString || j.estimateSubmitDate === dateString)) dotColors.push("#1677ff");
-if (jobsForDay.some(j => j.workDoneDate === dateString || j.workDate === dateString)) dotColors.push("#bf5af2");
+if (jobsForDay.some(j => isWorkDay(j, dateString) || j.workDate === dateString)) dotColors.push("#bf5af2");
 if (jobsForDay.some(j => j.invoiceCreateDate === dateString || j.invoiceSubmitDate === dateString)) dotColors.push("#ff3b30");
 if (jobsForDay.some(j => jobRegisteredDate(j) === dateString)) dotColors.push("#34c759");
 
@@ -2601,7 +2625,7 @@ calendarDayDetails.style.paddingTop = "0";
     const dayEvents = [];
     if (job.estimateDate === dateString) dayEvents.push({ label: "見積日", color: "#1677ff" });
     if (job.estimateSubmitDate === dateString) dayEvents.push({ label: "見積提出日", color: "#1677ff" });
-    if (job.workDoneDate === dateString) dayEvents.push({ label: "施工日", color: "#bf5af2" });
+    if (isWorkDay(job, dateString)) dayEvents.push({ label: "施工日", color: "#bf5af2" });
     if (job.invoiceCreateDate === dateString) dayEvents.push({ label: "請求書作成日", color: "#ff3b30" });
     if (job.invoiceSubmitDate === dateString) dayEvents.push({ label: "請求提出日", color: "#ff3b30" });
     if (jobRegisteredDate(job) === dateString) dayEvents.push({ label: "登録日", color: "#34c759" });
@@ -2712,6 +2736,7 @@ bottomEditBtn.addEventListener("click", (e) => {
   document.getElementById("estimateDate").value = job.estimateDate || "";
   document.getElementById("estimateSubmitDate").value = job.estimateSubmitDate || "";
   document.getElementById("workDoneDate").value = job.workDoneDate || "";
+  document.getElementById("workEndDate").value = job.workEndDate || "";
 document.getElementById("invoiceDate").value = job.invoiceCreateDate || "";
   document.getElementById("invoiceSubmitDate").value = job.invoiceSubmitDate || "";
   
@@ -2979,7 +3004,7 @@ function showCalendarDayDetails(dateString) {
 // 請求書提出が済んだ案件は、他の項目が未完了でもやることから外す
 const todoJobs = jobs.filter(job =>
   !job.invoiceSubmitDate &&
-  !(job.estimateClosed && !job.workDoneDate && !job.invoiceCreateDate)
+  !(job.estimateClosed && !job.workDoneDate && !job.workEndDate && !job.invoiceCreateDate)
 );
 
 const todoCount = todoJobs.length;
@@ -3191,6 +3216,7 @@ if (allList) {
   document.getElementById("estimateDate").value = job.estimateDate || "";
   document.getElementById("estimateSubmitDate").value = job.estimateSubmitDate || "";
   document.getElementById("workDoneDate").value = job.workDoneDate || "";
+  document.getElementById("workEndDate").value = job.workEndDate || "";
   document.getElementById("invoiceDate").value = job.invoiceCreateDate || "";
   document.getElementById("invoiceSubmitDate").value = job.invoiceSubmitDate || "";
 const workItems = document.getElementById("workItems");
@@ -3305,7 +3331,7 @@ document.getElementById("viewInvoiceBtn").onclick = () => showInvoice(job);
 
 jobs = jobs.filter(job =>
   !job.invoiceSubmitDate &&
-  !(job.estimateClosed && !job.workDoneDate && !job.invoiceCreateDate)
+  !(job.estimateClosed && !job.workDoneDate && !job.workEndDate && !job.invoiceCreateDate)
 );
     if (activeTodoFilter === "estimate") {
   jobs = jobs.filter(job =>
@@ -3562,6 +3588,8 @@ document.getElementById("estimateSubmitDate").value =
 
 document.getElementById("workDoneDate").value =
   job.workDoneDate || "";
+document.getElementById("workEndDate").value =
+  job.workEndDate || "";
 document.getElementById("invoiceDate").value =
   job.invoiceCreateDate || "";
 
