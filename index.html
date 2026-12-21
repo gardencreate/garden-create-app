@@ -490,7 +490,6 @@ margin: 10px 0 8px;
 }
 
 .invoice-bank-box {
-  flex: 1;
   background: #dbdbdb;
   border-radius: 10px;
   padding: 5px 14px;
@@ -560,6 +559,13 @@ margin: 10px 0 8px;
 .estimate-table th:nth-child(4) { width: 8%; }
 .estimate-table th:nth-child(5) { width: 17%; }
 .estimate-table th:nth-child(6) { width: 23%; }
+.invoice-table th:nth-child(1) { width: 11%; }
+.invoice-table th:nth-child(2) { width: 21%; }
+.invoice-table th:nth-child(3) { width: 15%; }
+.invoice-table th:nth-child(4) { width: 8%; }
+.invoice-table th:nth-child(5) { width: 7%; }
+.invoice-table th:nth-child(6) { width: 16%; }
+.invoice-table th:nth-child(7) { width: 22%; }
 
 .estimate-summary {
 width: 48.2%;
@@ -1056,7 +1062,7 @@ body:has(#invoiceArea[style*="block"]) #estimateArea {
 <header>
   <h1>
     Garden Create
-    <span style="font-size:10px; color:#aaa; font-weight:normal;">ver 2026.12.15-1</span>
+    <span style="font-size:10px; color:#aaa; font-weight:normal;">ver 2026.12.21-3</span>
     <button id="logoutBtn" class="logout" style="display:none;">ログアウト</button>
   </h1>
 </header>
@@ -1082,7 +1088,7 @@ body:has(#invoiceArea[style*="block"]) #estimateArea {
 
       <div id="loginMessage" class="message"></div>
 
-      <div style="text-align:center; color:#999; font-size:11px; margin-top:14px;">ver 2026.12.15-1</div>
+      <div style="text-align:center; color:#999; font-size:11px; margin-top:14px;">ver 2026.12.21-3</div>
     </div>
   </section>
 
@@ -1142,6 +1148,8 @@ body:has(#invoiceArea[style*="block"]) #estimateArea {
   class="spec"
   type="text"
   placeholder="仕様（任意）">
+    <label>作業日</label>
+    <input class="itemDate" type="date">
     <div class="grid">
       <div>
         <label>数量</label>
@@ -1409,9 +1417,10 @@ body:has(#invoiceArea[style*="block"]) #estimateArea {
 </div>
 
 <!-- 請求明細 -->
-<table class="estimate-table">
+<table class="estimate-table invoice-table">
   <thead>
     <tr>
+      <th>月/日</th>
       <th>名称・品名</th>
       <th>仕様</th>
       <th>数量</th>
@@ -1474,6 +1483,8 @@ body:has(#invoiceArea[style*="block"]) #estimateArea {
   
 <div class="estimate-buttons" id="invoiceButtons" style="display:none;">
 
+  <input type="date" id="invoiceDatePicker" aria-hidden="true" tabindex="-1"
+    style="position:fixed;left:0;bottom:0;width:1px;height:1px;opacity:0.01;border:0;padding:0;">
   <button id="invoiceBackBtn" class="secondary" type="button">
     戻る
   </button>
@@ -1730,6 +1741,14 @@ const firebaseConfig = {
     return dateString >= start && dateString <= end;
   }
 
+  // 明細の作業日を「12月15日」の形にする（請求書の月/日欄）
+  function formatItemDate(dateString) {
+    if (!dateString) return "";
+    const parts = dateString.split("-");
+    if (parts.length !== 3) return "";
+    return `${Number(parts[1])}月${Number(parts[2])}日`;
+  }
+
   function yen(number) {
 
     return "¥" +
@@ -1780,6 +1799,8 @@ document.getElementById("invoiceSubmitDate").value = "";
   class="spec"
   type="text"
   placeholder="仕様（任意）">
+      <label>作業日</label>
+      <input class="itemDate" type="date">
       <div class="grid">
 
         <div>
@@ -1937,6 +1958,8 @@ document.getElementById("addWorkBtn")
   class="spec"
   type="text"
   placeholder="仕様（任意）">
+      <label>作業日</label>
+      <input class="itemDate" type="date">
       <div class="grid">
 
         <div>
@@ -2043,7 +2066,7 @@ document.getElementById("workItems")
 
 
   // 起動時に公開側の版を確認し、新しければ自動で読み直す（ホーム画面アプリのキャッシュ対策）
-  const APP_VERSION = "2026.12.15-1";
+  const APP_VERSION = "2026.12.21-3";
   (async () => {
     try {
       const res = await fetch(location.href, { cache: "no-store" });
@@ -2169,6 +2192,8 @@ const workItems = [];
   item.querySelector(".spec").value.trim();
 const unit =
   item.querySelector(".unit").value;
+const itemDateEl = item.querySelector(".itemDate");
+const date = itemDateEl ? itemDateEl.value : "";
       const unitPrice =
         Number(item.querySelector(".unitPrice").value || 0);
 
@@ -2177,6 +2202,7 @@ const unit =
       workItems.push({
   workName,
   spec,
+  date,
   quantity,
   unit,
   unitPrice,
@@ -2776,6 +2802,9 @@ items.forEach((item, index) => {
       placeholder="仕様（任意）"
       value="${escapeHtml(item.spec || "")}">
 
+    <label>作業日</label>
+    <input class="itemDate" type="date" value="${item.date || ""}">
+
     <div class="grid">
       <div>
         <label>数量</label>
@@ -3257,6 +3286,9 @@ items.forEach((item, index) => {
       placeholder="仕様（任意）"
       value="${escapeHtml(item.spec || "")}">
 
+    <label>作業日</label>
+    <input class="itemDate" type="date" value="${item.date || ""}">
+
     <div class="grid">
 
       <div>
@@ -3632,6 +3664,8 @@ document.getElementById("invoiceSubmitDate").value =
   type="text"
   placeholder="仕様（任意）"
   value="${escapeHtml(item.spec || "")}">
+        <label>作業日</label>
+        <input class="itemDate" type="date" value="${item.date || ""}">
         <div class="grid">
 
       <div>
@@ -3918,7 +3952,10 @@ document.getElementById("bottomNav").style.display = "none";
 
   }
 
+let currentInvoiceJob = null;
+
 function showInvoice(job) {
+  currentInvoiceJob = job;
   appArea.style.display = "none";
 
 document.getElementById("invoiceCustomer").innerHTML = escapeHtml(job.customerName || "") + " <span class=\"honorific-text\">" + escapeHtml(job.honorific || "様") + "</span>" + ((job.honorific === "御社" && job.contactName) ? "<div class=\"customer-contact\">担当 " + escapeHtml(job.contactName) + "様</div>" : "");
@@ -3949,10 +3986,11 @@ const items = job.workItems || [{
   amount: job.subtotal
 }];
 
-items.forEach(item => {
+items.forEach((item, index) => {
   const row = document.createElement("tr");
 
   row.innerHTML = `
+    <td class="invoice-date-cell" data-index="${index}" title="タップで作業日を変更">${formatItemDate(item.date || job.workDoneDate)}</td>
     <td>${escapeHtml(item.workName || "")}</td>
     <td>${escapeHtml(item.spec || "")}</td>
     <td>${item.quantity || 1}</td>
@@ -3976,6 +4014,7 @@ for (let i = items.length; i < fixedInvoiceRows; i++) {
     <td></td>
     <td></td>
     <td></td>
+    <td></td>
   `;
 
   invoiceItems.appendChild(emptyRow);
@@ -3994,6 +4033,40 @@ if (calDetail) calDetail.style.display = "none";
 
   window.scrollTo(0, 0);
 }
+
+// 請求書の月/日セルをタップすると、その明細の作業日をその場で変更できる
+document.getElementById("invoiceItems").addEventListener("click", (e) => {
+  const cell = e.target.closest(".invoice-date-cell");
+  const job = currentInvoiceJob;
+  if (!cell || !job) return;
+  const index = Number(cell.dataset.index);
+  const items = Array.isArray(job.workItems) && job.workItems.length
+    ? job.workItems
+    : [{ workName: job.workName, quantity: job.quantity || 1, unitPrice: job.unitPrice || job.subtotal, amount: job.subtotal }];
+  const picker = document.getElementById("invoiceDatePicker");
+  picker.value = (items[index] && items[index].date) || job.workDoneDate || "";
+  picker.dataset.index = String(index);
+  picker.click();
+});
+
+document.getElementById("invoiceDatePicker").addEventListener("change", async (e) => {
+  const job = currentInvoiceJob;
+  if (!job || !job.id) return;
+  const index = Number(e.target.dataset.index || 0);
+  const items = (Array.isArray(job.workItems) && job.workItems.length
+    ? job.workItems
+    : [{ workName: job.workName, quantity: job.quantity || 1, unitPrice: job.unitPrice || job.subtotal, amount: job.subtotal }]
+  ).map(item => ({ ...item }));
+  if (!items[index]) return;
+  items[index].date = e.target.value;
+  try {
+    await updateDoc(doc(db, "jobs", job.id), { workItems: items });
+    job.workItems = items;
+    showInvoice(job);
+  } catch (err) {
+    alert("保存できませんでした。");
+  }
+});
 
 document.getElementById("invoiceBackBtn").onclick = () => {
   document.getElementById("invoiceArea").style.display = "none";
