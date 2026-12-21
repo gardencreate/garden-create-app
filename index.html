@@ -1062,7 +1062,7 @@ body:has(#invoiceArea[style*="block"]) #estimateArea {
 <header>
   <h1>
     Garden Create
-    <span style="font-size:10px; color:#aaa; font-weight:normal;">ver 2026.12.21-3</span>
+    <span style="font-size:10px; color:#aaa; font-weight:normal;">ver 2026.12.21-5</span>
     <button id="logoutBtn" class="logout" style="display:none;">ログアウト</button>
   </h1>
 </header>
@@ -1088,7 +1088,7 @@ body:has(#invoiceArea[style*="block"]) #estimateArea {
 
       <div id="loginMessage" class="message"></div>
 
-      <div style="text-align:center; color:#999; font-size:11px; margin-top:14px;">ver 2026.12.21-3</div>
+      <div style="text-align:center; color:#999; font-size:11px; margin-top:14px;">ver 2026.12.21-5</div>
     </div>
   </section>
 
@@ -2066,7 +2066,7 @@ document.getElementById("workItems")
 
 
   // 起動時に公開側の版を確認し、新しければ自動で読み直す（ホーム画面アプリのキャッシュ対策）
-  const APP_VERSION = "2026.12.21-3";
+  const APP_VERSION = "2026.12.21-5";
   (async () => {
     try {
       const res = await fetch(location.href, { cache: "no-store" });
@@ -4098,6 +4098,14 @@ function loadPrintLibs() {
     sc.onerror = reject;
     document.head.appendChild(sc);
   })), Promise.resolve());
+  // 読み込みが止まったままにならないよう、15秒で打ち切って次回また試せるようにする
+  printLibsPromise = Promise.race([
+    printLibsPromise,
+    new Promise((resolve, reject) => setTimeout(() => reject(new Error("timeout")), 15000))
+  ]).catch(err => {
+    printLibsPromise = null;
+    throw err;
+  });
   return printLibsPromise;
 }
 
@@ -4138,10 +4146,10 @@ async function sharePdfDocument(areaId) {
     }
 
     const { jsPDF } = window.jspdf;
-    const pdf = new jsPDF({ unit: "mm", format: "a4", orientation: "portrait" });
+    const pdf = new jsPDF({ unit: "mm", format: "a4", orientation: "portrait", compress: true });
     const pageWidth = 210;
     const imgHeight = canvas.height * pageWidth / canvas.width;
-    pdf.addImage(canvas.toDataURL("image/png"), "PNG", 0, 0, pageWidth, imgHeight);
+    pdf.addImage(canvas.toDataURL("image/jpeg", 0.92), "JPEG", 0, 0, pageWidth, imgHeight);
 
     const blob = pdf.output("blob");
     const file = new File(
@@ -4163,12 +4171,27 @@ async function sharePdfDocument(areaId) {
 }
 
 function printDocument(areaId) {
+  const btn = document.getElementById(areaId === "invoiceArea" ? "invoicePrintBtn" : "printBtn");
+  if (btn && btn.disabled) return;
+  const originalText = btn ? btn.textContent : "";
+  const restoreBtn = () => {
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = originalText;
+    }
+  };
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = "作成中…";
+  }
+
   // 共有シートが使える環境では、書類をPDFにして共有シートを開く
   const shareTestFile = new File([""], "share-test.pdf", { type: "application/pdf" });
   if (navigator.canShare && navigator.canShare({ files: [shareTestFile] })) {
-    sharePdfDocument(areaId);
+    sharePdfDocument(areaId).finally(restoreBtn);
     return;
   }
+  restoreBtn();
 
   // タップ直後に別ページを開く（時間を置くとiPhoneにブロックされるため）
   if (openPrintPage(areaId)) return;
