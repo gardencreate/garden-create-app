@@ -1062,7 +1062,7 @@ body:has(#invoiceArea[style*="block"]) #estimateArea {
 <header>
   <h1>
     Garden Create
-    <span style="font-size:10px; color:#aaa; font-weight:normal;">ver 2026.12.21-5</span>
+    <span style="font-size:10px; color:#aaa; font-weight:normal;">ver 2026.12.24-1</span>
     <button id="logoutBtn" class="logout" style="display:none;">ログアウト</button>
   </h1>
 </header>
@@ -1088,7 +1088,7 @@ body:has(#invoiceArea[style*="block"]) #estimateArea {
 
       <div id="loginMessage" class="message"></div>
 
-      <div style="text-align:center; color:#999; font-size:11px; margin-top:14px;">ver 2026.12.21-5</div>
+      <div style="text-align:center; color:#999; font-size:11px; margin-top:14px;">ver 2026.12.24-1</div>
     </div>
   </section>
 
@@ -2066,12 +2066,12 @@ document.getElementById("workItems")
 
 
   // 起動時に公開側の版を確認し、新しければ自動で読み直す（ホーム画面アプリのキャッシュ対策）
-  const APP_VERSION = "2026.12.21-5";
+  const APP_VERSION = "2026.12.24-1";
   (async () => {
     try {
       const res = await fetch(location.href, { cache: "no-store" });
       const text = await res.text();
-      const found = text.match(/ver (2026\.[0-9.\-]+)/);
+      const found = text.match(/ver (\d{4}\.[0-9.\-]+)/);
       if (found && found[1] !== APP_VERSION) {
         location.replace(location.pathname + "?v=" + found[1]);
       }
@@ -2490,7 +2490,24 @@ const holidays = {
   "2026-09-23": "秋分の日",
   "2026-10-12": "スポーツの日",
   "2026-11-03": "文化の日",
-  "2026-11-23": "勤労感謝の日"
+  "2026-11-23": "勤労感謝の日",
+  "2027-01-01": "元日",
+  "2027-01-11": "成人の日",
+  "2027-02-11": "建国記念の日",
+  "2027-02-23": "天皇誕生日",
+  "2027-03-21": "春分の日",
+  "2027-03-22": "振替休日",
+  "2027-04-29": "昭和の日",
+  "2027-05-03": "憲法記念日",
+  "2027-05-04": "みどりの日",
+  "2027-05-05": "こどもの日",
+  "2027-07-19": "海の日",
+  "2027-08-11": "山の日",
+  "2027-09-20": "敬老の日",
+  "2027-09-23": "秋分の日",
+  "2027-10-11": "スポーツの日",
+  "2027-11-03": "文化の日",
+  "2027-11-23": "勤労感謝の日"
 };
   for (let day = 1; day <= lastDate; day++) {
 
